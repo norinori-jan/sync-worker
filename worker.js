@@ -43,7 +43,17 @@ export default {
       }
       if (!env.RESEARCH_SYNC) return json({ error: 'RESEARCH_SYNC_NOT_CONFIGURED' }, 503);
       const id = env.RESEARCH_SYNC.idFromName('table-pad-music-prompt-research-v1');
-      return env.RESEARCH_SYNC.get(id).fetch(request);
+      const response = await env.RESEARCH_SYNC.get(id).fetch(request);
+      // Durable Object responses must carry the same CORS headers as Worker responses.
+      const responseHeaders = new Headers(response.headers);
+      for (const [name, value] of Object.entries(corsHeaders)) {
+        responseHeaders.set(name, value);
+      }
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders
+      });
     }
 
     /* ─────────────────────────────
