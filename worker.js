@@ -9,10 +9,6 @@ export default {
         'X-Item-Id, X-Mime-Type, X-File-Name, X-Updated-At',
     };
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
-    }
-
     const url = new URL(request.url);
     const pathParts = url.pathname.split('/').filter(Boolean);
     const isResearchSync = pathParts[0] === 'research-sync';
@@ -39,6 +35,9 @@ export default {
         status: 403,
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin' }
       });
+    }
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: corsHeaders });
     }
 
     // Bearer トークン検証
@@ -79,9 +78,6 @@ export default {
       });
     }
 
-
-    const url = new URL(request.url);
-    const pathParts = url.pathname.split('/').filter(Boolean);
 
     /* ─────────────────────────────
        AI 中継: POST /ai
