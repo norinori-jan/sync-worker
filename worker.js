@@ -33,6 +33,12 @@ export default {
       if (!researchOriginAllowed) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: researchCorsHeaders });
     }
+    if (isResearchSync && origin && !researchOriginAllowed) {
+      return new Response(JSON.stringify({ error: 'RESEARCH_SYNC_ORIGIN_NOT_ALLOWED' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin' }
+      });
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders });
     }
@@ -45,7 +51,10 @@ export default {
     if (validToken && token !== validToken) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: {
+          ...(isResearchSync ? researchCorsHeaders : corsHeaders),
+          'Content-Type': 'application/json'
+        }
       });
     }
 
