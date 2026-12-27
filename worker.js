@@ -23,10 +23,10 @@ export default {
 
     // Research sync uses a strict origin allowlist. Keep legacy route CORS unchanged.
     const researchCorsHeaders = {
+      ...(researchOriginAllowed ? { 'Access-Control-Allow-Origin': origin } : {}),
       'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-      'Vary': 'Origin',
-      ...(researchOriginAllowed ? { 'Access-Control-Allow-Origin': origin } : {})
+      'Vary': 'Origin'
     };
 
     if (isResearchSync && request.method === 'OPTIONS') {
@@ -79,7 +79,7 @@ export default {
       const id = env.RESEARCH_SYNC.idFromName('table-pad-music-prompt-research-v1');
       const response = await env.RESEARCH_SYNC.get(id).fetch(request);
       const responseHeaders = new Headers(response.headers);
-      for (const [name, value] of Object.entries(json({}, 200).headers)) {
+      for (const [name, value] of Object.entries(researchCorsHeaders)) {
         responseHeaders.set(name, value);
       }
       return new Response(response.body, {
