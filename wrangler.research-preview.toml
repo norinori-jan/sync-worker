@@ -1,0 +1,11 @@
+name = "table-pad-research-sync-preview"
+main = "research-preview-worker.js"
+compatibility_date = "2026-07-03"
+
+[[durable_objects.bindings]]
+name = "RESEARCH_SYNC"
+class_name = "ResearchSyncObject"
+
+[[migrations]]
+tag = "v1-research-sync-preview"
+new_sqlite_classes = ["ResearchSyncObject"]
