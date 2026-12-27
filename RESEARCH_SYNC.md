@@ -26,4 +26,9 @@ This branch only adds the Worker endpoint. It does not yet connect table-pad's l
 
 ## CORS
 
-The current Worker has wildcard CORS inherited by this route. Before production, narrow CORS to the actual table-pad origins. Do not treat the bearer token as a substitute for origin restrictions.
+The research route uses an explicit origin allowlist:
+- https://norinori-jan.github.io
+- http://localhost:4178
+- http://127.0.0.1:4178
+
+Other origins are rejected with HTTP 403. Legacy Worker routes retain their existing CORS behavior. Add any future production/custom origin deliberately to the allowlist and its tests. Do not treat the bearer token as a substitute for origin restrictions.
