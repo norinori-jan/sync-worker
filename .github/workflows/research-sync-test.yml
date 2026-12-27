@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/research-sync.test.js
+      - run: node --experimental-default-type=module --test test/research-sync.test.js
