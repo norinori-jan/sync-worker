@@ -88,12 +88,18 @@ test('payload size and method are limited', async () => {
   assert.equal(method.status, 405);
 });
 
-test('Worker rejects unconfigured auth and adds CORS to Durable Object responses', async () => {
-  const missingAuth = await worker.fetch(new Request('https://worker.test/research-sync'), {});
+test('Worker requires auth and applies strict CORS to the research route only', async () => {
+  const missingAuth = await worker.fetch(new Request('https://worker.test/research-sync', {
+    headers: { Origin: 'https://norinori-jan.github.io' }
+  }), {});
   assert.equal(missingAuth.status, 503);
+  assert.equal(missingAuth.headers.get('Access-Control-Allow-Origin'), 'https://norinori-jan.github.io');
 
   const response = await worker.fetch(new Request('https://worker.test/research-sync', {
-    headers: { Authorization: 'Bearer test-secret' }
+    headers: {
+      Origin: 'https://norinori-jan.github.io',
+      Authorization: 'Bearer test-secret'
+    }
   }), {
     SECRET_TOKEN: 'test-secret',
     RESEARCH_SYNC: {
@@ -104,5 +110,20 @@ test('Worker rejects unconfigured auth and adds CORS to Durable Object responses
     }
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://norinori-jan.github.io');
+
+  const preflight = await worker.fetch(new Request('https://worker.test/research-sync', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://evil.example',
+      'Access-Control-Request-Method': 'PUT'
+    }
+  }), {});
+  assert.equal(preflight.status, 403);
+
+  const rejected = await worker.fetch(new Request('https://worker.test/research-sync', {
+    headers: { Origin: 'https://evil.example', Authorization: 'Bearer test-secret' }
+  }), { SECRET_TOKEN: 'test-secret' });
+  assert.equal(rejected.status, 403);
+  assert.equal((await rejected.json()).error, 'RESEARCH_SYNC_ORIGIN_NOT_ALLOWED');
 });
