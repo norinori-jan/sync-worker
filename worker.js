@@ -28,6 +28,22 @@ export default {
     const url = new URL(request.url);
     const pathParts = url.pathname.split('/').filter(Boolean);
 
+    // Research sync is isolated from legacy KV sync and requires explicit auth.
+    if (pathParts[0] === 'research-sync') {
+      const json = (value, status) => new Response(JSON.stringify(value), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+      });
+      if (!validToken) return json({ error: 'RESEARCH_SYNC_AUTH_NOT_CONFIGURED' }, 503);
+      if (pathParts.length !== 1) return json({ error: 'NOT_FOUND' }, 404);
+      if (request.method !== 'GET' && request.method !== 'PUT') {
+        return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      if (!env.RESEARCH_SYNC) return json({ error: 'RESEARCH_SYNC_NOT_CONFIGURED' }, 503);
+      const id = env.RESEARCH_SYNC.idFromName('table-pad-music-prompt-research-v1');
+      return env.RESEARCH_SYNC.get(id).fetch(request);
+    }
+
     /* ─────────────────────────────
        AI 中継: POST /ai
        端末にAPIキーを入れなくて済むように、キーはこのWorkerのsecretだけに置く。
