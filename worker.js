@@ -1,3 +1,5 @@
+export { ResearchSyncObject } from './research-sync.js';
+
 export default {
   async fetch(request, env) {
     const corsHeaders = {
