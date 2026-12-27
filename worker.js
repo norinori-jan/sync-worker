@@ -1,3 +1,5 @@
+export { ResearchSyncObject } from './research-sync.js';
+
 export default {
   async fetch(request, env) {
     const corsHeaders = {
@@ -9,6 +11,33 @@ export default {
         'X-Item-Id, X-Mime-Type, X-File-Name, X-Updated-At',
     };
 
+    const url = new URL(request.url);
+    const pathParts = url.pathname.split('/').filter(Boolean);
+    const isResearchSync = pathParts[0] === 'research-sync';
+    const allowedResearchOrigins = new Set([
+      'https://norinori-jan.github.io',
+      'http://localhost:4178',
+      'http://127.0.0.1:4178'
+    ]);
+    const origin = request.headers.get('Origin') || '';
+    const researchOriginAllowed = allowedResearchOrigins.has(origin);
+    const researchCorsHeaders = {
+      ...(researchOriginAllowed ? { 'Access-Control-Allow-Origin': origin } : {}),
+      'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Vary': 'Origin'
+    };
+
+    if (isResearchSync && request.method === 'OPTIONS') {
+      if (!researchOriginAllowed) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: researchCorsHeaders });
+    }
+    if (isResearchSync && origin && !researchOriginAllowed) {
+      return new Response(JSON.stringify({ error: 'RESEARCH_SYNC_ORIGIN_NOT_ALLOWED' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin' }
+      });
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders });
     }
@@ -24,9 +53,33 @@ export default {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
+    if (isResearchSync) {
+      const json = (value, status) => new Response(JSON.stringify(value), {
+        status,
+        headers: {
+          ...researchCorsHeaders,
+          'Content-Type': 'application/json; charset=utf-8'
+        }
+      });
+      if (!validToken) return json({ error: 'RESEARCH_SYNC_AUTH_NOT_CONFIGURED' }, 503);
+      if (pathParts.length !== 1) return json({ error: 'NOT_FOUND' }, 404);
+      if (request.method !== 'GET' && request.method !== 'PUT') {
+        return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      if (!env.RESEARCH_SYNC) return json({ error: 'RESEARCH_SYNC_NOT_CONFIGURED' }, 503);
+      const id = env.RESEARCH_SYNC.idFromName('table-pad-music-prompt-research-v1');
+      const response = await env.RESEARCH_SYNC.get(id).fetch(request);
+      const responseHeaders = new Headers(response.headers);
+      for (const [name, value] of Object.entries(researchCorsHeaders)) {
+        responseHeaders.set(name, value);
+      }
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: responseHeaders
+      });
+    }
 
-    const url = new URL(request.url);
-    const pathParts = url.pathname.split('/').filter(Boolean);
 
     /* ─────────────────────────────
        AI 中継: POST /ai

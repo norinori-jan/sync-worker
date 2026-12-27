@@ -5,3 +5,11 @@ compatibility_date = "2026-07-03"
 kv_namespaces = [
   { binding = "SYNC_KV", id = "eaef794df1524f5da036145d284b074c" }
 ]
+
+[[durable_objects.bindings]]
+name = "RESEARCH_SYNC"
+class_name = "ResearchSyncObject"
+
+[[migrations]]
+tag = "v1-research-sync"
+new_sqlite_classes = ["ResearchSyncObject"]
